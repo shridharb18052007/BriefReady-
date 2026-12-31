@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "BriefReady — Send to BriefReady",
+  "version": "0.1.0",
+  "description": "Highlight client chat or email text and send it directly to a BriefReady project.",
+  "permissions": ["contextMenus", "storage", "activeTab"],
+  "host_permissions": [
+    "http://127.0.0.1:8000/*",
+    "http://localhost:8000/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Send to BriefReady"
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "projects": [
+    {
+      "id": "proj-001",
+      "name": "Cake Shop Logo",
+      "client_name": "Meera's Bakery",
+      "project_type": "graphic_design"
+    },
+    {
+      "id": "proj-002",
+      "name": "Bakery Website",
+      "client_name": "Sweet Crumb",
+      "project_type": "software"
+    },
+    {
+      "id": "proj-003",
+      "name": "Fitness App UI",
+      "client_name": "Pulse Studio",
+      "project_type": "graphic_design"
+    }
+  ],
+  "cases": [
+    {
+      "name": "matches_by_project_name_phrase",
+      "message": "Can we make the cake shop logo pink?",
+      "expected_project_id": "proj-001"
+    },
+    {
+      "name": "matches_by_client_name",
+      "message": "Sweet Crumb sent a new request about the order form.",
+      "expected_project_id": "proj-002"
+    },
+    {
+      "name": "matches_case_insensitive_with_punctuation",
+      "message": "Quick update: PULSE STUDIO wants darker buttons for the fitness app!",
+      "expected_project_id": "proj-003"
+    },
+    {
+      "name": "returns_none_for_unrelated_message",
+      "message": "Design a PCB schematic for an IoT temperature sensor.",
+      "expected_project_id": null
+    },
+    {
+      "name": "returns_none_when_ambiguous_between_two_projects",
+      "message": "Need a small update for the bakery cake shop logo website.",
+      "expected_project_id": null
+    },
+    {
+      "name": "returns_none_for_single_shared_word",
+      "message": "Quick bakery question",
+      "expected_project_id": null
+    },
+    {
+      "name": "returns_none_for_empty_message",
+      "message": "   ",
+      "expected_project_id": null
+    }
+  ]
+}

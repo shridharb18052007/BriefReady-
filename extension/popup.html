@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Send to BriefReady</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, sans-serif;
+        width: 340px;
+        margin: 0;
+        padding: 14px;
+        background: #f8fafc;
+        color: #0f172a;
+      }
+      h1 {
+        font-size: 14px;
+        margin: 0 0 4px;
+      }
+      p.sub {
+        font-size: 11px;
+        color: #64748b;
+        margin: 0 0 12px;
+      }
+      label {
+        display: block;
+        font-size: 11px;
+        font-weight: 600;
+        margin: 8px 0 4px;
+        color: #334155;
+      }
+      input,
+      select,
+      textarea {
+        width: 100%;
+        box-sizing: border-box;
+        border: 1px solid #cbd5e1;
+        border-radius: 8px;
+        padding: 7px 9px;
+        font-size: 12px;
+        background: #fff;
+        color: #0f172a;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 82px;
+      }
+      .row {
+        display: flex;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      button {
+        flex: 1;
+        border: 0;
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button.primary {
+        background: #0f172a;
+        color: #fff;
+      }
+      button.secondary {
+        background: #e2e8f0;
+        color: #1e293b;
+      }
+      #status {
+        margin-top: 10px;
+        font-size: 11px;
+        padding: 7px 9px;
+        border-radius: 8px;
+        display: none;
+      }
+      #status.ok {
+        display: block;
+        background: #ecfdf5;
+        color: #065f46;
+        border: 1px solid #a7f3d0;
+      }
+      #status.err {
+        display: block;
+        background: #fff1f2;
+        color: #9f1239;
+        border: 1px solid #fecdd3;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Send to BriefReady</h1>
+    <p class="sub">Captures only the selected text and sends it to your project.</p>
+
+    <label for="apiUrl">Backend API URL</label>
+    <input id="apiUrl" type="url" value="http://127.0.0.1:8000/api/v1" />
+
+    <label for="token">Supabase Access Token (Bearer)</label>
+    <input id="token" type="password" placeholder="Paste your access token" />
+
+    <label for="projectSelect">Project</label>
+    <select id="projectSelect">
+      <option value="proj-001">Cake Shop Logo (sample)</option>
+      <option value="proj-002">Bakery Website (sample)</option>
+    </select>
+
+    <label for="sourceTitle">Source Title</label>
+    <input id="sourceTitle" type="text" placeholder="e.g. WhatsApp message" />
+
+    <label for="selectedText">Selected Client Text</label>
+    <textarea
+      id="selectedText"
+      placeholder="Highlight text on any page and right-click 'Send to BriefReady', or paste here."
+    ></textarea>
+
+    <div class="row">
+      <button id="loadProjectsBtn" type="button" class="secondary">
+        Load Projects
+      </button>
+      <button id="sendBtn" type="button" class="primary">Send to Project</button>
+    </div>
+
+    <div id="status" role="status"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>
