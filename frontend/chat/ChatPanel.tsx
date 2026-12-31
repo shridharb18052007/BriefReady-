@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Paperclip, Send, X } from "lucide-react";
 import ProjectSuggestionBox from "@/workspace/ProjectSuggestionBox";
 import { apiFetch } from "@/lib/api";
+import { useWorkspace } from "@/lib/workspaceContext";
 import { ACTION_MENU, PROJECT_TYPES, SAMPLE_MESSAGES } from "@/lib/sampleData";
 import type { ActionKey, ChatMessage, ProjectType, TabKey } from "@/lib/types";
 
@@ -31,7 +32,7 @@ type UploadState =
   | { status: "error"; message: string };
 
 interface ChatPanelProps {
-  projectId: string | null;
+  projectId?: string | null;
   projectType: ProjectType;
   onProjectTypeChange: (value: ProjectType) => void;
   onActionSelect: (tab: TabKey) => void;
@@ -42,11 +43,14 @@ interface ChatPanelProps {
  * Uses sample data from API.md until wired to chat/AI endpoints.
  */
 export default function ChatPanel({
-  projectId: _projectId,
+  projectId: projectIdProp,
   projectType,
   onProjectTypeChange,
   onActionSelect,
 }: ChatPanelProps) {
+  // AppShell passes no projectId prop, so read the selected project from context.
+  const { activeProjectId } = useWorkspace();
+  const projectId = projectIdProp ?? activeProjectId ?? undefined;
   const [draft, setDraft] = useState("");
   const [action, setAction] = useState<ActionKey>("analyse_request");
 
