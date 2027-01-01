@@ -329,6 +329,12 @@ class QuestionGenerateView(APIView):
         existing_point_ids = set(
             Question.objects.filter(project=project, point__isnull=False).values_list("point_id", flat=True)
         )
+        existing_checklist_keys = {
+            (k or "").strip().lower()
+            for k in Question.objects.filter(project=project, point__isnull=False)
+            .values_list("point__checklist_key", flat=True)
+            if (k or "").strip()
+        }
         existing_texts = {
             " ".join(t.lower().split())
             for t in Question.objects.filter(project=project).values_list("text", flat=True)
@@ -337,6 +343,9 @@ class QuestionGenerateView(APIView):
         created = []
         for pt in points:
             if pt.id in existing_point_ids:
+                continue
+            ck_low = (pt.checklist_key or "").strip().lower()
+            if ck_low and ck_low in existing_checklist_keys:
                 continue
             cat_lower = (pt.category or "").lower()
             key_lower = (pt.checklist_key or "").lower()
@@ -366,6 +375,8 @@ class QuestionGenerateView(APIView):
             )
             created.append(q)
             existing_texts.add(" ".join(q_text.lower().split()))
+            if ck_low:
+                existing_checklist_keys.add(ck_low)
 
         all_questions = Question.objects.filter(project=project).order_by("created_at")
         return Response([_serialize_question(q) for q in all_questions], status=status.HTTP_200_OK)
