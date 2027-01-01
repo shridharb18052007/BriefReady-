@@ -53,12 +53,20 @@ const TUTORIAL_STEPS: FeatureStep[] = [
     where: "Right Panel → Brief tab",
   },
   {
-    badge: "Step 6 of 6 · Changes",
-    title: "Change Tracker & Client Status Updates",
+    badge: "Step 6 of 7 · Changes",
+    title: "Change Tracker & Revision Counter",
     summary:
-      "Paste any later client message to compare it against the agreed brief (Added / Changed / Removed / Conflict). Approve changes to create a new brief version without altering the locked one. Draft client updates in Status.",
+      "Paste any later client message to compare it against the agreed brief (Added / Changed / Removed / Conflict). Approve changes to create a new brief version without altering the locked one, and track total revisions from client chat.",
+    tip: "Use the 'Affected brief item' picker when approving a change on a list or specific section.",
+    where: "Right Panel → Changes tab",
+  },
+  {
+    badge: "Step 7 of 7 · Voice & Extension",
+    title: "Voice Talk-Back & Browser Extension",
+    summary:
+      "Use the Mic button to speak client notes and the Speaker toggle to hear BriefReady read replies aloud. Install the Manifest V3 Chrome/Edge extension from extension/ to capture messages straight from Gmail or WhatsApp Web.",
     tip: "Click '← Projects' anytime to return to your fanned-card desk start screen.",
-    where: "Right Panel → Changes & Status tabs",
+    where: "Chat Composer (Mic / Speaker) & Chrome extension/",
   },
 ];
 

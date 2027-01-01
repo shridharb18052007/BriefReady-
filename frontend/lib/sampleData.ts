@@ -28,7 +28,6 @@ export const ACTION_MENU: { value: ActionKey; label: string; opensTab: TabKey }[
   { value: "create_brief", label: "Create brief", opensTab: "brief" },
   { value: "check_changes", label: "Check for changes", opensTab: "changes" },
   { value: "workflow_diagram", label: "Workflow diagram", opensTab: "brief" },
-  { value: "status_update", label: "Status update", opensTab: "status" },
 ];
 
 export const RIGHT_PANEL_TABS: { key: TabKey; label: string }[] = [
@@ -38,7 +37,6 @@ export const RIGHT_PANEL_TABS: { key: TabKey; label: string }[] = [
   { key: "fit", label: "Fit" },
   { key: "brief", label: "Brief" },
   { key: "changes", label: "Changes" },
-  { key: "status", label: "Status" },
 ];
 
 export const SAMPLE_PROJECTS: ProjectSummary[] = [
@@ -81,26 +79,6 @@ export const SAMPLE_MESSAGES: ChatMessage[] = [
     timestamp: "09:05 AM",
   },
 ];
-
-export const SAMPLE_MESSAGES_BY_PROJECT: Record<string, ChatMessage[]> = {
-  "proj-001": SAMPLE_MESSAGES,
-  "proj-002": [
-    {
-      id: "msg-101",
-      role: "user",
-      content:
-        "Build a 5-page website for Sweet Crumb bakery with an online cake order form, mobile-friendly design, ready before 25 January, budget ₹18,000.",
-      timestamp: "10:15 AM",
-    },
-    {
-      id: "msg-102",
-      role: "assistant",
-      content:
-        "Sample reply: I checked this message against the Software checklist. 3 points are Confirmed, 2 are Unclear, and 1 is Missing. Open the Points tab to review each quote.",
-      timestamp: "10:15 AM",
-    },
-  ],
-};
 
 export const SAMPLE_POINTS: PointItem[] = [
   {
@@ -217,85 +195,6 @@ export const SAMPLE_STATUS_TASKS: StatusTask[] = [
   { id: "t-002", title: "Confirm colours & file formats", status: "waiting_for_client" },
   { id: "t-003", title: "First logo concepts", status: "not_started" },
 ];
-
-export const SAMPLE_QUESTIONS_BY_PROJECT: Record<string, QuestionItem[]> = {
-  "proj-001": SAMPLE_QUESTIONS,
-  "proj-002": [
-    {
-      id: "q-101",
-      text: "What exact date before 25 January do you want the website live?",
-      priority: "price_deadline",
-      answer: "",
-      status: "open",
-    },
-    {
-      id: "q-102",
-      text: "Which 5 pages do you need, and who will provide the text and cake photos?",
-      priority: "scope",
-      answer: "",
-      status: "open",
-    },
-    {
-      id: "q-103",
-      text: "Should the online cake order form send an email/WhatsApp request or take online payments?",
-      priority: "scope",
-      answer: "",
-      status: "open",
-    },
-  ],
-};
-
-export const SAMPLE_BRIEF_BY_PROJECT: Record<string, typeof SAMPLE_BRIEF> = {
-  "proj-001": SAMPLE_BRIEF,
-  "proj-002": {
-    version: 1,
-    is_agreed: false,
-    goal: "Build a 5-page website for Sweet Crumb bakery with an online cake order form.",
-    deliverables: [
-      "5-page responsive bakery website",
-      "Online cake order form",
-    ],
-    out_of_scope: ["To be confirmed"],
-    deadline: "Before 25 January (exact date to be confirmed)",
-    price: "₹18,000",
-    revisions: "To be confirmed",
-    done_tests: [
-      "All 5 pages and cake order form tested on mobile and desktop (proposal)",
-    ],
-    open_points: [
-      "Exact launch date before 25 January",
-      "5-page list and content owner",
-      "Order form payment vs inquiry flow",
-    ],
-    workflow_steps: [
-      "Confirm pages & order form fields",
-      "Design mobile & desktop layout",
-      "Build 5 pages & order form",
-      "Launch before 25 January",
-    ],
-  },
-};
-
-export const SAMPLE_CHANGES_BY_PROJECT: Record<string, ChangeItem[]> = {
-  "proj-001": SAMPLE_CHANGES,
-  "proj-002": [],
-};
-
-export const SAMPLE_STATUS_TASKS_BY_PROJECT: Record<string, StatusTask[]> = {
-  "proj-001": SAMPLE_STATUS_TASKS,
-  "proj-002": [
-    {
-      id: "t-101",
-      title: "Confirm 5-page sitemap & order form fields",
-      status: "in_progress",
-    },
-    {
-      id: "t-102",
-      title: "Confirm exact January launch date",
-      status: "waiting_for_client",
-    },
-  ],
-};
 
 export const SAMPLE_PROFILE: ProfileData = {
   display_name: "Priya Nair (sample)",

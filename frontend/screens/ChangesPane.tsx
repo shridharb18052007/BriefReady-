@@ -128,7 +128,7 @@ export default function ChangesPane({ projectId }: ChangesPaneProps) {
           Scope &amp; Change Requests
         </h3>
         <span className="rounded-full border border-[#E3DDD3] bg-[#F5F1EA] px-2.5 py-0.5 text-[11px] font-semibold text-[#1C1E26] tabular-nums">
-          Revisions done: {revisionsDone}
+          Revisions: {revisionsDone} approved · {changes.length} from client chat
         </span>
       </div>
 

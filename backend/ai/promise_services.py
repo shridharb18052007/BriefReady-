@@ -344,7 +344,7 @@ def call_gemini_promise_check(draft_reply: str, context: dict[str, Any]) -> Prom
     try:
         client = genai.Client(
             api_key=api_key,
-            http_options=genai_types.HttpOptions(timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),
+            http_options=genai_types.HttpOptions(api_version="v1beta", timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),
         )
         response = client.models.generate_content(
             model=model_name,

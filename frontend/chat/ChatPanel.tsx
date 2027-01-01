@@ -73,6 +73,7 @@ export default function ChatPanel({
   onActionSelect,
 }: ChatPanelProps) {
   const { activeChatId, isSignedIn } = useWorkspace();
+  const createdChatIdRef = useRef<string | null>(null);
   const [draft, setDraft] = useState("");
   const [action, setAction] = useState<ActionKey>("analyse_request");
 
@@ -280,8 +281,27 @@ export default function ChatPanel({
     ]);
 
     try {
-      if (activeChatId) {
-        await apiFetch(`/chats/${encodeURIComponent(activeChatId)}/messages/`, {
+      let targetChatId = activeChatId || createdChatIdRef.current;
+      if (!targetChatId) {
+        try {
+          const createdChat = await apiFetch<{ id: string }>("/chats/", {
+            method: "POST",
+            body: JSON.stringify({
+              project_id: trimmedProjectId,
+              title: content.slice(0, 60),
+            }),
+          });
+          if (createdChat?.id) {
+            targetChatId = createdChat.id;
+            createdChatIdRef.current = createdChat.id;
+          }
+        } catch {
+          // Proceed even if chat creation fails
+        }
+      }
+
+      if (targetChatId) {
+        await apiFetch(`/chats/${encodeURIComponent(targetChatId)}/messages/`, {
           method: "POST",
           body: JSON.stringify({ role: "user", content }),
         });
@@ -352,8 +372,8 @@ export default function ChatPanel({
         new CustomEvent("briefready:project-updated", { detail: { projectId: trimmedProjectId } })
       );
 
-      if (activeChatId) {
-        await apiFetch(`/chats/${encodeURIComponent(activeChatId)}/messages/`, {
+      if (targetChatId) {
+        await apiFetch(`/chats/${encodeURIComponent(targetChatId)}/messages/`, {
           method: "POST",
           body: JSON.stringify({ role: "assistant", content: replyText }),
         });
