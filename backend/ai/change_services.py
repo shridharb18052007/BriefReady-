@@ -63,30 +63,36 @@ def _call_gemini_change_comparison(
         "</client_message>"
     )
 
-    try:
-        client = genai.Client(
-            api_key=api_key,
-            http_options=genai_types.HttpOptions(api_version="v1beta", timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),
-        )
-        response = client.models.generate_content(
-            model=model_name,
-            contents=user_prompt,
-            config=genai_types.GenerateContentConfig(
-                system_instruction=CHANGE_COMPARISON_SYSTEM_INSTRUCTION,
-                response_mime_type="application/json",
-                response_schema=ChangeComparisonResult,
-                temperature=0.1,
-                thinking_config=genai_types.ThinkingConfig(
-                    thinking_level=genai_types.ThinkingLevel.LOW
+    client = genai.Client(
+        api_key=api_key,
+        http_options=genai_types.HttpOptions(api_version="v1beta", timeout=int(GEMINI_TIMEOUT_SECONDS * 1000)),
+    )
+    candidate_models = list(dict.fromkeys([model_name, "gemini-3-flash-preview", "gemini-flash-lite-latest"]))
+    response = None
+    last_exc: Exception | None = None
+    for cand in candidate_models:
+        try:
+            response = client.models.generate_content(
+                model=cand,
+                contents=user_prompt,
+                config=genai_types.GenerateContentConfig(
+                    system_instruction=CHANGE_COMPARISON_SYSTEM_INSTRUCTION,
+                    response_mime_type="application/json",
+                    response_schema=ChangeComparisonResult,
+                    temperature=0.1,
                 ),
-            ),
-        )
-    except (genai_errors.APIError, TimeoutError, OSError) as exc:
-        logger.warning("Gemini change comparison call failed: %s", type(exc).__name__)
-        raise GeminiServiceError("AI change comparison service is temporarily unavailable.") from exc
-    except Exception as exc:
-        logger.exception("Unexpected error calling Gemini change comparison: %s", type(exc).__name__)
-        raise GeminiServiceError("AI change comparison failed.") from exc
+            )
+            last_exc = None
+            break
+        except (genai_errors.APIError, TimeoutError, OSError) as exc:
+            last_exc = exc
+            logger.warning("Gemini change comparison call failed for %s: %s", cand, exc)
+        except Exception as exc:
+            last_exc = exc
+            logger.exception("Unexpected error calling Gemini change comparison (%s): %s", cand, exc)
+
+    if response is None:
+        raise GeminiServiceError("AI change comparison service is temporarily unavailable.") from last_exc
 
     parsed = getattr(response, "parsed", None)
     if isinstance(parsed, ChangeComparisonResult):
