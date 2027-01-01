@@ -73,6 +73,14 @@ export function createProjectChat(
   });
 }
 
+export interface ProjectSuggestionResponse {
+  suggested_project_id: string | null;
+  suggested_project_name: string | null;
+  confidence: number;
+  reason: string;
+  requires_confirmation: true;
+}
+
 export function listUnassignedChats(): Promise<ApiChat[]> {
   return apiFetch<ApiChat[]>("/chats/");
 }
@@ -82,4 +90,31 @@ export function createUnassignedChat(title = "New chat"): Promise<ApiChat> {
     method: "POST",
     body: JSON.stringify({ title }),
   });
+}
+
+export function suggestChatProject(
+  chatId: string,
+  message: string
+): Promise<ProjectSuggestionResponse> {
+  return apiFetch<ProjectSuggestionResponse>(
+    `/chats/${encodeURIComponent(chatId)}/suggest-project/`,
+    {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    }
+  );
+}
+
+export function assignChatProject(
+  chatId: string,
+  projectId: string,
+  confirm: boolean
+): Promise<ApiChat> {
+  return apiFetch<ApiChat>(
+    `/chats/${encodeURIComponent(chatId)}/assign-project/`,
+    {
+      method: "POST",
+      body: JSON.stringify({ project_id: projectId, confirm }),
+    }
+  );
 }

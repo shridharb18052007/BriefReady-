@@ -26,6 +26,7 @@ import PointsPane from "@/workspace/PointsPane";
 import RequestPane from "@/workspace/RequestPane";
 import {
   apiFetch,
+  assignChatProject,
   createProject,
   createProjectChat,
   createUnassignedChat,
@@ -64,6 +65,9 @@ export default function AppShell() {
   const [newProjType, setNewProjType] = useState<ProjectType>("graphic_design");
   const [savingProject, setSavingProject] = useState(false);
   const [creatingChat, setCreatingChat] = useState(false);
+  const [pendingAssignChatId, setPendingAssignChatId] = useState<string | null>(null);
+  const [pendingAssignProject, setPendingAssignProject] = useState<ApiProject | null>(null);
+  const [confirmingNewProjAssign, setConfirmingNewProjAssign] = useState(false);
 
   // Active selection & UI state
   const [activeProjectId, setActiveProjectId] = useState<string | null>(SAMPLE_PROJECTS[0].id);
@@ -92,6 +96,9 @@ export default function AppShell() {
     setProjectsError(null);
     setActionError(null);
     setShowNewProjectForm(false);
+    setPendingAssignChatId(null);
+    setPendingAssignProject(null);
+    setConfirmingNewProjAssign(false);
     setActiveProjectId(null);
     setActiveChatId(null);
     setHighlightedQuote("");
@@ -232,6 +239,8 @@ export default function AppShell() {
     setShowProfile(false);
     setMobileMenuOpen(false);
     setActionError(null);
+    setPendingAssignChatId(null);
+    setPendingAssignProject(null);
 
     const cached = chatsByProject[project.id];
     if (cached) {
@@ -261,10 +270,14 @@ export default function AppShell() {
       });
       setProjects((prev) => [created, ...prev]);
       setChatsByProject((prev) => ({ ...prev, [created.id]: [] }));
-      setActiveProjectId(created.id);
-      setActiveChatId(null);
-      setHighlightedQuote("");
-      setProjectType(created.project_type);
+      if (pendingAssignChatId) {
+        setPendingAssignProject(created);
+      } else {
+        setActiveProjectId(created.id);
+        setActiveChatId(null);
+        setHighlightedQuote("");
+        setProjectType(created.project_type);
+      }
       setNewProjName("");
       setNewProjClient("");
       setShowNewProjectForm(false);
@@ -302,6 +315,45 @@ export default function AppShell() {
       setActionError(err instanceof Error ? err.message : "Could not create chat.");
     } finally {
       setCreatingChat(false);
+    }
+  }
+
+  function handleChatAssigned(assignedChat: ApiChat, targetProjectId: string) {
+    setUnassignedChats((prev) => prev.filter((c) => c.id !== assignedChat.id));
+    setChatsByProject((prev) => ({
+      ...prev,
+      [targetProjectId]: [
+        assignedChat,
+        ...(prev[targetProjectId] ?? []).filter((c) => c.id !== assignedChat.id),
+      ],
+    }));
+    setActiveProjectId(targetProjectId);
+    setActiveChatId(assignedChat.id);
+    const targetProject = projects.find((p) => p.id === targetProjectId);
+    if (targetProject) {
+      setProjectType(targetProject.project_type);
+    }
+    setPendingAssignChatId(null);
+    setPendingAssignProject(null);
+  }
+
+  async function handleConfirmNewProjectAssign() {
+    if (!pendingAssignChatId || !pendingAssignProject || confirmingNewProjAssign) return;
+    setConfirmingNewProjAssign(true);
+    setActionError(null);
+    try {
+      const updatedChat = await assignChatProject(
+        pendingAssignChatId,
+        pendingAssignProject.id,
+        true
+      );
+      handleChatAssigned(updatedChat, pendingAssignProject.id);
+    } catch (err) {
+      setActionError(
+        err instanceof Error ? err.message : "Could not assign chat to project."
+      );
+    } finally {
+      setConfirmingNewProjAssign(false);
     }
   }
 
@@ -533,6 +585,8 @@ export default function AppShell() {
                     onClick={() => {
                       setActiveProjectId(null);
                       setActiveChatId(chat.id);
+                      setPendingAssignChatId(null);
+                      setPendingAssignProject(null);
                       setShowProfile(false);
                       setMobileMenuOpen(false);
                     }}
@@ -694,7 +748,7 @@ export default function AppShell() {
           className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs text-slate-200 hover:bg-slate-800"
         >
           <User className="h-4 w-4" />
-          Profile (sample)
+          {isSignedIn ? "Profile" : "Profile (sample)"}
         </button>
 
         {authError && (
@@ -962,17 +1016,63 @@ export default function AppShell() {
                   </div>
                 </div>
               ) : (
-                <ChatPanel
-                  projectId={activeProjectId}
-                  projectType={projectType}
-                  onProjectTypeChange={setProjectType}
-                  onActionSelect={(tab) => {
-                    setActiveTab(tab);
-                    if (typeof window !== "undefined" && window.innerWidth < 1024) {
-                      setMobilePanelOpen(true);
-                    }
-                  }}
-                />
+                <div className="flex h-full flex-col">
+                  {isSignedIn && pendingAssignProject && pendingAssignChatId === activeChatId && (
+                    <div className="border-b border-[#E3DDD3] bg-[#FEF4D8] px-4 py-2.5 text-xs text-[#1C1E26]">
+                      <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2">
+                        <span>
+                          Created <strong>{pendingAssignProject.name}</strong>. Move this chat into{" "}
+                          <strong>{pendingAssignProject.name}</strong>?
+                        </span>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={confirmingNewProjAssign}
+                            onClick={handleConfirmNewProjectAssign}
+                            className="rounded-lg bg-[#C24926] px-3 py-1 text-xs font-semibold text-white hover:bg-[#A93715] disabled:opacity-50"
+                          >
+                            {confirmingNewProjAssign ? "Moving..." : "Confirm"}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={confirmingNewProjAssign}
+                            onClick={() => {
+                              setPendingAssignChatId(null);
+                              setPendingAssignProject(null);
+                            }}
+                            className="rounded-lg border border-[#E3DDD3] bg-white px-2.5 py-1 text-xs font-medium text-[#525666] hover:bg-[#F5F1EA]"
+                          >
+                            Not now
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                  <div className="min-h-0 flex-1">
+                    <ChatPanel
+                      projectId={activeProjectId}
+                      projectType={projectType}
+                      availableProjects={projects}
+                      onProjectTypeChange={setProjectType}
+                      onActionSelect={(tab) => {
+                        setActiveTab(tab);
+                        if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                          setMobilePanelOpen(true);
+                        }
+                      }}
+                      onChatAssigned={handleChatAssigned}
+                      onRequestNewProject={(chatId) => {
+                        setPendingAssignChatId(chatId);
+                        setPendingAssignProject(null);
+                        setShowNewProjectForm(true);
+                        setActionError(null);
+                        if (typeof window !== "undefined" && window.innerWidth < 1024) {
+                          setMobileMenuOpen(true);
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
               )}
             </main>
 

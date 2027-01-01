@@ -3,10 +3,15 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, Paperclip, Send, X } from "lucide-react";
 import ProjectSuggestionBox from "@/workspace/ProjectSuggestionBox";
-import { apiFetch } from "@/lib/api";
+import {
+  apiFetch,
+  assignChatProject,
+  suggestChatProject,
+  type ProjectSuggestionResponse,
+} from "@/lib/api";
 import { ACTION_MENU, PROJECT_TYPES, SAMPLE_MESSAGES } from "@/lib/sampleData";
 import { useWorkspace } from "@/lib/workspaceContext";
-import type { ActionKey, ChatMessage, ProjectType, TabKey } from "@/lib/types";
+import type { ActionKey, ApiChat, ApiProject, ChatMessage, ProjectType, TabKey } from "@/lib/types";
 
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
 const UUID_PATTERN =
@@ -34,8 +39,11 @@ type UploadState =
 interface ChatPanelProps {
   projectId: string | null;
   projectType: ProjectType;
+  availableProjects?: ApiProject[];
   onProjectTypeChange: (value: ProjectType) => void;
   onActionSelect: (tab: TabKey) => void;
+  onChatAssigned?: (chat: ApiChat, projectId: string) => void;
+  onRequestNewProject?: (chatId: string | null) => void;
 }
 
 const THINKING_PHRASES = [
@@ -69,8 +77,11 @@ function ThinkingIndicator() {
 export default function ChatPanel({
   projectId,
   projectType,
+  availableProjects = [],
   onProjectTypeChange,
   onActionSelect,
+  onChatAssigned,
+  onRequestNewProject,
 }: ChatPanelProps) {
   const { activeChatId, isSignedIn } = useWorkspace();
   const [draft, setDraft] = useState("");
@@ -83,10 +94,14 @@ export default function ChatPanel({
   const [isListening, setIsListening] = useState(false);
   const [uploadState, setUploadState] = useState<UploadState>({ status: "idle" });
   const [showSuggestion, setShowSuggestion] = useState(true);
+  const [liveSuggestion, setLiveSuggestion] = useState<ProjectSuggestionResponse | null>(null);
+  const [liveSuggestionMessage, setLiveSuggestionMessage] = useState("");
+  const [assigningProject, setAssigningProject] = useState(false);
+  const [suggestionError, setSuggestionError] = useState<string | null>(null);
   const nextId = useRef(0);
   const endRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const activeProjectIdRef = useRef<string | undefined>(projectId);
+  const activeProjectIdRef = useRef<string | null>(projectId);
   const canSend = draft.trim().length > 0;
   const trimmedProjectId = projectId?.trim();
   const hasRealProjectId = isRealProjectId(trimmedProjectId);
@@ -96,6 +111,13 @@ export default function ChatPanel({
     activeProjectIdRef.current = projectId;
     setUploadState({ status: "idle" });
   }, [projectId]);
+
+  // Never carry a suggestion over when switching chats or projects.
+  useEffect(() => {
+    setLiveSuggestion(null);
+    setLiveSuggestionMessage("");
+    setSuggestionError(null);
+  }, [activeChatId, projectId, isSignedIn]);
 
   useEffect(() => {
     if (!isSignedIn) {
@@ -243,15 +265,58 @@ export default function ChatPanel({
     }
 
     if (!hasRealProjectId || !trimmedProjectId) {
-      setMessages((current) => [
-        ...current,
-        {
-          id: `local-${id}-reply`,
-          role: "assistant",
-          content: "Please choose or create a project first so I can save and analyse this.",
-          timestamp,
-        },
-      ]);
+      if (!activeChatId) {
+        setMessages((current) => [
+          ...current,
+          {
+            id: `local-${id}-reply`,
+            role: "assistant",
+            content: "Please choose or create a project or start a new chat first.",
+            timestamp,
+          },
+        ]);
+        return;
+      }
+
+      setIsSending(true);
+      setSuggestionError(null);
+      try {
+        await apiFetch(`/chats/${encodeURIComponent(activeChatId)}/messages/`, {
+          method: "POST",
+          body: JSON.stringify({ role: "user", content }),
+        });
+
+        try {
+          const suggestion = await suggestChatProject(activeChatId, content);
+          setLiveSuggestion(suggestion);
+          setLiveSuggestionMessage(content);
+        } catch {
+          setLiveSuggestion(null);
+          setLiveSuggestionMessage("");
+          setMessages((current) => [
+            ...current,
+            {
+              id: `local-${id}-reply`,
+              role: "assistant",
+              content: "Choose a project or create a new one to analyse this message.",
+              timestamp,
+            },
+          ]);
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Could not save message.";
+        setMessages((current) => [
+          ...current,
+          {
+            id: `local-${id}-reply`,
+            role: "assistant",
+            content: `Error: ${msg}`,
+            timestamp,
+          },
+        ]);
+      } finally {
+        setIsSending(false);
+      }
       return;
     }
 
@@ -410,6 +475,70 @@ export default function ChatPanel({
               </div>
             </div>
           ))}
+          {isSignedIn && !hasRealProjectId && activeChatId && liveSuggestion && (
+            <div className="space-y-1.5">
+              {suggestionError && (
+                <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs text-rose-800">
+                  {suggestionError}
+                </p>
+              )}
+              <ProjectSuggestionBox
+                suggestion={liveSuggestion}
+                message={liveSuggestionMessage}
+                availableProjects={availableProjects}
+                onConfirm={async (suggestedProjectId) => {
+                  if (assigningProject) return;
+                  setAssigningProject(true);
+                  setSuggestionError(null);
+                  try {
+                    const updated = await assignChatProject(
+                      activeChatId,
+                      suggestedProjectId,
+                      true
+                    );
+                    setLiveSuggestion(null);
+                    setLiveSuggestionMessage("");
+                    onChatAssigned?.(updated, suggestedProjectId);
+                  } catch (err) {
+                    setSuggestionError(
+                      err instanceof Error ? err.message : "Could not assign chat to project."
+                    );
+                  } finally {
+                    setAssigningProject(false);
+                  }
+                }}
+                onChooseAnother={async (selectedProjectId) => {
+                  if (assigningProject) return;
+                  setAssigningProject(true);
+                  setSuggestionError(null);
+                  try {
+                    const updated = await assignChatProject(
+                      activeChatId,
+                      selectedProjectId,
+                      true
+                    );
+                    setLiveSuggestion(null);
+                    setLiveSuggestionMessage("");
+                    onChatAssigned?.(updated, selectedProjectId);
+                  } catch (err) {
+                    setSuggestionError(
+                      err instanceof Error ? err.message : "Could not assign chat to project."
+                    );
+                  } finally {
+                    setAssigningProject(false);
+                  }
+                }}
+                onNewProject={() => {
+                  onRequestNewProject?.(activeChatId);
+                }}
+                onDismiss={() => {
+                  setLiveSuggestion(null);
+                  setLiveSuggestionMessage("");
+                  setSuggestionError(null);
+                }}
+              />
+            </div>
+          )}
           {!isSignedIn && showSuggestion && (
             <div className="space-y-1.5">
               <p className="text-[11px] font-medium text-slate-500">

@@ -178,6 +178,16 @@ export default function PointsPane({ projectId, onSelectQuote }: PointsPaneProps
   }, [activePoints, activeFilter]);
 
   if (!bundle && !isLive) {
+    if (isSignedIn) {
+      return (
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900">Points Split View</h3>
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
+            No points extracted for this project yet.
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="space-y-3">
         {!projectId && (
@@ -506,34 +516,36 @@ export default function PointsPane({ projectId, onSelectQuote }: PointsPaneProps
         )}
       </div>
 
-      {/* Reachable Project Suggestion tester (without editing AppShell or ChatPanel) */}
-      <section className="rounded-xl border border-slate-200 bg-slate-50">
-        <button
-          type="button"
-          onClick={() => setShowSuggestionTester((prev) => !prev)}
-          aria-expanded={showSuggestionTester}
-          className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100/80"
-        >
-          <span className="flex items-center gap-1.5">
-            <Sparkles className="h-3.5 w-3.5 text-[#d96b43]" />
-            Project suggestion (test box · sample)
-          </span>
-          {showSuggestionTester ? (
-            <ChevronUp className="h-4 w-4 text-slate-500" />
-          ) : (
-            <ChevronDown className="h-4 w-4 text-slate-500" />
-          )}
-        </button>
+      {/* Reachable Project Suggestion tester (signed-out sample mode only) */}
+      {!isSignedIn && (
+        <section className="rounded-xl border border-slate-200 bg-slate-50">
+          <button
+            type="button"
+            onClick={() => setShowSuggestionTester((prev) => !prev)}
+            aria-expanded={showSuggestionTester}
+            className="flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-xs font-semibold text-slate-800 hover:bg-slate-100/80"
+          >
+            <span className="flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-[#d96b43]" />
+              Project suggestion (test box · sample)
+            </span>
+            {showSuggestionTester ? (
+              <ChevronUp className="h-4 w-4 text-slate-500" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-slate-500" />
+            )}
+          </button>
 
-        {showSuggestionTester && (
-          <div className="border-t border-slate-200 p-2.5">
-            <ProjectSuggestionBox
-              projectId={effectiveProjectId}
-              enableMessageTester
-            />
-          </div>
-        )}
-      </section>
+          {showSuggestionTester && (
+            <div className="border-t border-slate-200 p-2.5">
+              <ProjectSuggestionBox
+                projectId={effectiveProjectId}
+                enableMessageTester
+              />
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

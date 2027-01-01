@@ -40,7 +40,7 @@ const SUGGESTION_META: Record<
   accept: {
     label: "Accept",
     style: "border-emerald-200 bg-emerald-50 text-emerald-900",
-    description: "Skills, budget, and deadline look healthy in this sample reply.",
+    description: "Skills, budget, and deadline look healthy.",
   },
   ask_first: {
     label: "Ask first",
@@ -50,7 +50,7 @@ const SUGGESTION_META: Record<
   consider_declining: {
     label: "Consider declining",
     style: "border-rose-200 bg-rose-50 text-rose-900",
-    description: "Major gaps or risks appear in this sample reply.",
+    description: "Major gaps or risks appear in this report.",
   },
 };
 
@@ -107,7 +107,7 @@ export default function FitPane({
     DEFAULT_WORKSPACE_PROJECT_ID
   );
   const effectiveProjectId = projectId ?? sampleProjectId;
-  const bundle = getWorkspaceSample(effectiveProjectId);
+  const bundle = isSignedIn ? undefined : getWorkspaceSample(effectiveProjectId);
 
   const [estimatedHours, setEstimatedHours] = useState<string>(
     bundle ? String(bundle.fit.default_estimated_hours) : "10"
@@ -139,7 +139,7 @@ export default function FitPane({
 
   // Strictly reset hours whenever the active project changes, and refresh on project/profile updates.
   useEffect(() => {
-    const nextBundle = getWorkspaceSample(effectiveProjectId);
+    const nextBundle = isSignedIn ? undefined : getWorkspaceSample(effectiveProjectId);
     setEstimatedHours(
       nextBundle ? String(nextBundle.fit.default_estimated_hours) : "10"
     );
@@ -196,6 +196,16 @@ export default function FitPane({
   }
 
   if (!bundle && !liveFit) {
+    if (isSignedIn) {
+      return (
+        <div className="space-y-3">
+          <h3 className="text-sm font-semibold text-slate-900">Project Fit Report</h3>
+          <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs text-slate-600">
+            Select a project to view its fit report.
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="space-y-3">
         {!projectId && (
@@ -349,9 +359,11 @@ export default function FitPane({
               >
                 Estimated hours
               </label>
-              <span className="text-[11px] text-slate-500">
-                Sample baseline: {sampleHours} hrs
-              </span>
+              {!isSignedIn && (
+                <span className="text-[11px] text-slate-500">
+                  Sample baseline: {sampleHours} hrs
+                </span>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -386,12 +398,14 @@ export default function FitPane({
 
             <p
               className={`text-[11px] ${
-                hoursDiffer
+                !isSignedIn && hoursDiffer
                   ? "rounded bg-amber-100 px-2 py-1 font-medium text-amber-950"
                   : "text-slate-500"
               }`}
             >
-              Amounts are for {sampleHours} sample hours and do not update yet.
+              {isSignedIn
+                ? "Click Update Fit to recalculate for your estimated hours."
+                : `Amounts are for ${sampleHours} sample hours and do not update yet.`}
             </p>
           </div>
 
@@ -486,7 +500,9 @@ export default function FitPane({
                   </div>
                   <div className="flex justify-between">
                     <span className="text-slate-500">
-                      Expected minimum ({sampleHours} sample hrs)
+                      {isSignedIn
+                        ? "Expected minimum"
+                        : `Expected minimum (${sampleHours} sample hrs)`}
                     </span>
                     <span className="font-medium text-slate-900">
                       {activeFit.budget.expected_min != null
