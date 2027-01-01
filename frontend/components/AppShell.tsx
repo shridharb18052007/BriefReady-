@@ -38,7 +38,10 @@ import { PROJECT_TYPES, RIGHT_PANEL_TABS, SAMPLE_PROJECTS } from "@/lib/sampleDa
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import type { ApiChat, ApiProject, AuthUser, ProjectType, TabKey } from "@/lib/types";
 import { WorkspaceProvider } from "@/lib/workspaceContext";
-import ProjectsDeskView from "./ProjectsDeskView";
+import ProjectsBoard, {
+  mapApiProjectsToBoard,
+  mapSampleProjectsToBoard,
+} from "./ProjectsBoard";
 import { MagneticButton, TabGlideBar } from "./MotionPrimitives";
 
 export default function AppShell() {
@@ -829,22 +832,9 @@ export default function AppShell() {
     </div>
   );
 
-  const deskProjects = isSignedIn
-    ? projects.map((p) => ({
-        id: p.id,
-        name: p.name,
-        client_name: p.client_name,
-        project_type: p.project_type,
-        completeness_score: p.completeness_score,
-        status: p.status,
-      }))
-    : SAMPLE_PROJECTS.map((p) => ({
-        id: p.id,
-        name: p.name,
-        client_name: p.client_name,
-        project_type: p.project_type,
-        completeness_score: p.completeness_score,
-      }));
+  const boardProjects = isSignedIn
+    ? mapApiProjectsToBoard(filteredRealProjects)
+    : mapSampleProjectsToBoard(filteredSampleProjects);
 
   if (surfaceMode === "projects" && !showProfile) {
     return (
@@ -856,22 +846,38 @@ export default function AppShell() {
           authUser,
         }}
       >
-        <ProjectsDeskView
-          projects={deskProjects}
+        <ProjectsBoard
           isSignedIn={isSignedIn}
-          onOpenProject={(id, tab) => {
-            setActiveProjectId(id);
+          projects={boardProjects}
+          unassignedChats={filteredUnassignedChats}
+          loading={loadingProjects}
+          error={projectsError}
+          search={search}
+          onSearchChange={setSearch}
+          creatingChat={creatingChat}
+          onRetry={loadSignedInSidebar}
+          onOpenProject={(id) => {
             if (isSignedIn) {
-              const chats = chatsByProject[id] ?? [];
-              setActiveChatId(chats[0]?.id ?? null);
               const proj = projects.find((p) => p.id === id);
-              if (proj) setProjectType(proj.project_type);
+              if (proj) {
+                void handleSelectRealProject(proj);
+              } else {
+                setActiveProjectId(id);
+              }
             } else {
+              setActiveProjectId(id);
               const sample = SAMPLE_PROJECTS.find((p) => p.id === id);
               setActiveChatId(sample?.chats[0]?.id ?? null);
               if (sample) setProjectType(sample.project_type);
             }
-            if (tab) setActiveTab(tab);
+            setShowProfile(false);
+            setSurfaceMode("workspace");
+          }}
+          onOpenHomeChat={(chatId) => {
+            setActiveProjectId(null);
+            setActiveChatId(chatId);
+            setPendingAssignChatId(null);
+            setPendingAssignProject(null);
             setShowProfile(false);
             setSurfaceMode("workspace");
           }}
@@ -879,9 +885,27 @@ export default function AppShell() {
             setSurfaceMode("workspace");
             if (isSignedIn) setShowNewProjectForm(true);
           }}
-          onOpenProfile={() => {
-            setShowProfile(true);
-            setSurfaceMode("workspace");
+          onNewChat={async () => {
+            if (!isSignedIn) {
+              setShowProfile(false);
+              setSurfaceMode("workspace");
+              return;
+            }
+            if (creatingChat) return;
+            setCreatingChat(true);
+            setActionError(null);
+            try {
+              const created = await createUnassignedChat("New chat");
+              setUnassignedChats((prev) => [created, ...prev]);
+              setActiveProjectId(null);
+              setActiveChatId(created.id);
+              setShowProfile(false);
+              setSurfaceMode("workspace");
+            } catch (err) {
+              setActionError(err instanceof Error ? err.message : "Could not create chat.");
+            } finally {
+              setCreatingChat(false);
+            }
           }}
         />
       </WorkspaceProvider>
